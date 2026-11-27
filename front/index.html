@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Papelería SENA - Sistema de Gestión y Consumo de API</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div class="contenedor">
+    <!-- Encabezado con identidad SENA y barra de sesión -->
+    <header class="encabezado">
+      <div class="marca">
+        <span class="insignia-sena">SENA</span>
+        <div>
+          <h1>Papelería SENA · Mostrador y Gestión</h1>
+          <p class="subtitulo">Sistema para 1 trabajador y el jefe con seguridad JWT y consumo fetch</p>
+        </div>
+      </div>
+      
+      <!-- Zona de autenticación rápida / Usuario en sesión -->
+      <div class="zona-auth" id="zona-auth">
+        <div id="usuario-sesion" class="usuario-sesion" style="display: none;">
+          <span class="avatar-icono">👤</span>
+          <div>
+            <div class="usuario-nombre" id="lbl-usuario-nombre">Cargando...</div>
+            <span class="badge-rol" id="lbl-usuario-rol">rol</span>
+          </div>
+          <button type="button" id="btn-cerrar-sesion" class="btn-sm btn-peligro" title="Cerrar sesión">Salir</button>
+        </div>
+        
+        <div id="login-rapido" class="login-rapido">
+          <span class="txt-iniciar">Acceso Rápido:</span>
+          <button type="button" id="btn-login-jefe" class="btn-sm btn-jefe">🔑 Como Jefe</button>
+          <button type="button" id="btn-login-empleado" class="btn-sm btn-empleado">💼 Como Empleado</button>
+          <button type="button" id="btn-login-manual" class="btn-sm btn-secundario">Otro...</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de enlaces rápidos: Swagger y Documentación -->
+    <nav class="barra-utilidades">
+      <div class="info-servidor">
+        <span class="punto-activo"></span> API activa: <code id="lbl-api-url">/api</code>
+      </div>
+      <div class="links-externos">
+        <a href="../docs.html" target="_blank" class="enlace-swagger">📘 Abrir Documentación Swagger</a>
+        <a href="../openapi.yaml" target="_blank" class="enlace-yaml">📄 Descargar OpenAPI.yaml</a>
+      </div>
+    </nav>
+
+    <!-- Zona de alertas y mensajes dinámicos de la API -->
+    <section aria-label="Alertas del sistema">
+      <div id="mensaje-global" class="alerta" style="display: none;" role="alert"></div>
+    </section>
+
+    <!-- Pestañas de navegación de los módulos -->
+    <nav class="nav-pestanas" role="tablist">
+      <button class="pestana activa" data-tab="tab-productos">📦 Productos & Servicios</button>
+      <button class="pestana" data-tab="tab-pos">🛒 Nueva Venta (POS)</button>
+      <button class="pestana" data-tab="tab-creditos">📝 Fiados a Estudiantes</button>
+      <button class="pestana" data-tab="tab-proveedores">🚚 Proveedores</button>
+      <button class="pestana" data-tab="tab-analisis">📊 Análisis de Ventas</button>
+      <button class="pestana destacada" data-tab="tab-consola">⚡ Consumidor de API (Fetch)</button>
+    </nav>
+
+    <!-- =====================================================================
+         PESTAÑA 1: PRODUCTOS Y SERVICIOS (CRUD)
+         ===================================================================== -->
+    <main id="tab-productos" class="contenido-pestana activa">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2>Catálogo de Productos y Servicios</h2>
+            <p class="desc-modulo">Útiles escolares, carpetas SENA y tarifas de fotocopias, impresiones y anillados</p>
+          </div>
+          <button type="button" id="btn-nuevo-producto" class="btn-principal">
+            + Nuevo Ítem
+          </button>
+        </div>
+
+        <!-- Filtros rápidos -->
+        <div class="filtros-barra">
+          <div class="grupo-filtro">
+            <label for="filtro-tipo">Tipo:</label>
+            <select id="filtro-tipo">
+              <option value="">Todos</option>
+              <option value="producto">Solo Útiles (Físicos)</option>
+              <option value="servicio">Solo Servicios (Copias/Impresiones)</option>
+            </select>
+          </div>
+          <div class="grupo-filtro busqueda-expandible">
+            <label for="filtro-buscar">Buscar:</label>
+            <input type="text" id="filtro-buscar" placeholder="Ej: Carpeta SENA, B/N, Esfero...">
+          </div>
+          <button type="button" id="btn-recargar-productos" class="btn-secundario">↻ Refrescar</button>
+        </div>
+
+        <!-- Tabla de productos -->
+        <div class="tabla-contenedor">
+          <table id="tabla-productos">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Precio (COP)</th>
+                <th>Stock</th>
+                <th>Proveedor</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Llenado dinámicamente con app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         PESTAÑA 2: NUEVA VENTA (POS RÁPIDO PARA MOSTRADOR)
+         ===================================================================== -->
+    <main id="tab-pos" class="contenido-pestana">
+      <div class="pos-layout">
+        <!-- Columna Izquierda: Catálogo para agregar -->
+        <div class="tarjeta">
+          <div class="tarjeta-cabecera">
+            <h2>Seleccionar Productos o Servicios</h2>
+          </div>
+          <div class="filtros-barra">
+            <input type="text" id="pos-buscar" placeholder="Filtrar ítem para agregar...">
+          </div>
+          <div id="pos-catalogo-grid" class="catalogo-grid">
+            <!-- Botones rápidos de productos -->
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Factura y Selección de Tipo Venta -->
+        <div class="tarjeta">
+          <div class="tarjeta-cabecera">
+            <h2>Detalle de la Venta</h2>
+            <span id="pos-badge-total" class="badge-total">$0 COP</span>
+          </div>
+
+          <form id="form-pos" novalidate>
+            <div class="pos-items-tabla">
+              <table id="tabla-pos-items">
+                <thead>
+                  <tr>
+                    <th>Ítem</th>
+                    <th>Cant</th>
+                    <th>Precio</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="pos-items-body">
+                  <tr><td colspan="5" class="txt-centrado">No hay ítems en la venta</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="form-grid-pos">
+              <div class="campo">
+                <label for="pos-cliente">Nombre Estudiante / Cliente:</label>
+                <input type="text" id="pos-cliente" value="Estudiante Mostrador" required>
+              </div>
+              <div class="campo">
+                <label for="pos-ficha">Ficha SENA (Opcional):</label>
+                <input type="text" id="pos-ficha" placeholder="Ej: 2698741">
+              </div>
+            </div>
+
+            <!-- Selector Contado o Crédito -->
+            <div class="opciones-tipo-venta">
+              <label class="radio-label">
+                <input type="radio" name="pos-tipo-venta" value="contado" checked> 
+                <strong>Venta de Contado</strong> (Pago inmediato)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="pos-tipo-venta" value="credito"> 
+                <strong>Fiar a Estudiante</strong> (A crédito)
+              </label>
+            </div>
+
+            <!-- Campos adicionales para Fiado -->
+            <div id="pos-seccion-credito" class="seccion-credito-pos" style="display: none;">
+              <div class="form-grid">
+                <div class="campo">
+                  <label for="pos-telefono">Teléfono WhatsApp <span class="requerido">*</span></label>
+                  <input type="text" id="pos-telefono" placeholder="Ej: 3112345678">
+                </div>
+                <div class="campo">
+                  <label for="pos-fecha-limite">Fecha Límite de Pago:</label>
+                  <input type="date" id="pos-fecha-limite">
+                </div>
+                <div class="campo">
+                  <label for="pos-abono">Abono Inicial (COP):</label>
+                  <input type="number" id="pos-abono" min="0" value="0">
+                </div>
+                <div class="campo">
+                  <label for="pos-observaciones">Observación / Compromiso:</label>
+                  <input type="text" id="pos-observaciones" placeholder="Ej: Paga el viernes con apoyo de sostenimiento">
+                </div>
+              </div>
+            </div>
+
+            <div class="campo">
+              <label for="pos-metodo-pago">Método de Pago:</label>
+              <select id="pos-metodo-pago">
+                <option value="efectivo">Efectivo</option>
+                <option value="nequi">Nequi</option>
+                <option value="daviplata">Daviplata</option>
+                <option value="transferencia">Transferencia Bancolombia</option>
+              </select>
+            </div>
+
+            <div class="acciones-form">
+              <button type="submit" id="btn-guardar-venta" class="btn-principal btn-lg">✓ Registrar Venta</button>
+              <button type="button" id="btn-limpiar-pos" class="btn-secundario">Vaciar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         PESTAÑA 3: FIADOS Y CRÉDITOS A ESTUDIANTES
+         ===================================================================== -->
+    <main id="tab-creditos" class="contenido-pestana">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2>Cartera de Fiados (Cuentas por Cobrar a Estudiantes)</h2>
+            <p class="desc-modulo">Control de aprendices que fiaron copias, proyectos o carpetas</p>
+          </div>
+          <button type="button" id="btn-recargar-creditos" class="btn-secundario">↻ Refrescar</button>
+        </div>
+
+        <div class="filtros-barra">
+          <div class="grupo-filtro">
+            <label for="filtro-credito-estado">Estado:</label>
+            <select id="filtro-credito-estado">
+              <option value="">Todos</option>
+              <option value="pendiente" selected>Solo Pendientes (Con saldo)</option>
+              <option value="pagado">Ya Pagados</option>
+            </select>
+          </div>
+          <div class="grupo-filtro busqueda-expandible">
+            <label for="filtro-credito-buscar">Buscar:</label>
+            <input type="text" id="filtro-credito-buscar" placeholder="Buscar por aprendiz, ficha o celular...">
+          </div>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table id="tabla-creditos">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Estudiante</th>
+                <th>Teléfono / WhatsApp</th>
+                <th>Ficha SENA</th>
+                <th>Monto Total</th>
+                <th>Abonado</th>
+                <th>Saldo Pendiente</th>
+                <th>Estado</th>
+                <th>Fecha Límite</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         PESTAÑA 4: PROVEEDORES
+         ===================================================================== -->
+    <main id="tab-proveedores" class="contenido-pestana">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2>Proveedores Mayoristas</h2>
+            <p class="desc-modulo">Distribuidores de resmas, carpetas institucionales, útiles y suministros gráficos</p>
+          </div>
+          <button type="button" id="btn-nuevo-proveedor" class="btn-principal">+ Nuevo Proveedor</button>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table id="tabla-proveedores">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Empresa</th>
+                <th>Contacto</th>
+                <th>Teléfono</th>
+                <th>Correo</th>
+                <th>Dirección</th>
+                <th>Productos que Suministra</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         PESTAÑA 5: ANÁLISIS DE VENTAS (DASHBOARD)
+         ===================================================================== -->
+    <main id="tab-analisis" class="contenido-pestana">
+      <div class="dashboard-grid">
+        <!-- Tarjetas de métricas rápidas -->
+        <div class="tarjeta-stat verde">
+          <span class="stat-titulo">Ventas de Hoy</span>
+          <span class="stat-valor" id="stat-ventas-hoy">$0 COP</span>
+          <span class="stat-sub" id="stat-ventas-hoy-cant">0 transacciones</span>
+        </div>
+        <div class="tarjeta-stat azul">
+          <span class="stat-titulo">Total Ventas Históricas</span>
+          <span class="stat-valor" id="stat-ventas-total">$0 COP</span>
+          <span class="stat-sub" id="stat-ventas-total-cant">0 transacciones</span>
+        </div>
+        <div class="tarjeta-stat naranja">
+          <span class="stat-titulo">Cartera Pendiente (Fiados)</span>
+          <span class="stat-valor" id="stat-fiados-saldo">$0 COP</span>
+          <span class="stat-sub" id="stat-fiados-cant">0 estudiantes deben</span>
+        </div>
+        <div class="tarjeta-stat morado">
+          <span class="stat-titulo">Ventas a Contado vs Fiado</span>
+          <span class="stat-valor" id="stat-ratio-contado">$0 / $0</span>
+          <span class="stat-sub">Contado / Crédito</span>
+        </div>
+      </div>
+
+      <div class="dashboard-columnas">
+        <!-- Top Productos -->
+        <div class="tarjeta">
+          <div class="tarjeta-cabecera">
+            <h2>Top Productos y Servicios más Vendidos</h2>
+          </div>
+          <div class="tabla-contenedor">
+            <table id="tabla-top-productos">
+              <thead>
+                <tr>
+                  <th>Ítem</th>
+                  <th>Tipo</th>
+                  <th>Cant. Vendida</th>
+                  <th>Ingreso Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Flujo por Método de Pago -->
+        <div class="tarjeta">
+          <div class="tarjeta-cabecera">
+            <h2>Ingresos por Método de Pago</h2>
+          </div>
+          <div class="tabla-contenedor">
+            <table id="tabla-metodos-pago">
+              <thead>
+                <tr>
+                  <th>Método</th>
+                  <th>Pagos Recibidos</th>
+                  <th>Total Recaudado</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         PESTAÑA 6: CONSOLA / CONSUMIDOR DE API INTERACTIVO (SOLICITADO)
+         ===================================================================== -->
+    <main id="tab-consola" class="contenido-pestana">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <div>
+            <h2>Consola Interactiva para Consumir la API (JavaScript Fetch)</h2>
+            <p class="desc-modulo">Prueba cualquier endpoint en vivo, inspecciona cabeceras JWT, tiempos de respuesta y formato JSON</p>
+          </div>
+          <button type="button" id="btn-limpiar-consola" class="btn-secundario">Limpiar</button>
+        </div>
+
+        <div class="consola-layout">
+          <!-- Columna Izquierda: Configuración de la Petición -->
+          <div class="consola-peticion">
+            <div class="campo">
+              <label for="consola-preset">Plantillas de endpoints rápidos:</label>
+              <select id="consola-preset">
+                <option value="">Seleccione un endpoint para probar...</option>
+                <option value="login-jefe">POST /api/auth/login.php (Jefe)</option>
+                <option value="login-empleado">POST /api/auth/login.php (Empleado)</option>
+                <option value="perfil">GET /api/auth/perfil.php</option>
+                <option value="productos-listar">GET /api/productos/listar.php</option>
+                <option value="productos-crear">POST /api/productos/crear.php</option>
+                <option value="ventas-listar">GET /api/ventas/listar.php</option>
+                <option value="ventas-crear-contado">POST /api/ventas/crear.php (Contado)</option>
+                <option value="ventas-crear-credito">POST /api/ventas/crear.php (Fiado)</option>
+                <option value="ventas-analisis">GET /api/ventas/analisis.php</option>
+                <option value="creditos-listar">GET /api/creditos/listar.php</option>
+                <option value="creditos-abonar">POST /api/creditos/abonar.php</option>
+                <option value="proveedores-listar">GET /api/proveedores/listar.php</option>
+                <option value="usuarios-listar">GET /api/usuarios/listar.php (Solo Jefe)</option>
+              </select>
+            </div>
+
+            <div class="consola-fila-url">
+              <select id="consola-metodo" class="select-metodo">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
+              <input type="text" id="consola-url" value="/api/productos/listar.php" placeholder="/api/..." required>
+            </div>
+
+            <div class="campo">
+              <label>Cabecera Authorization (JWT Token):</label>
+              <div class="input-con-copia">
+                <input type="text" id="consola-token" placeholder="Bearer eyJhbGciOi..." readonly>
+                <button type="button" id="btn-copiar-token" class="btn-sm" title="Copiar Token">📋</button>
+              </div>
+            </div>
+
+            <div class="campo" id="consola-grupo-body" style="display: none;">
+              <label for="consola-body">Cuerpo de la Petición (JSON):</label>
+              <textarea id="consola-body" rows="7" placeholder='{"campo": "valor"}'></textarea>
+            </div>
+
+            <button type="button" id="btn-ejecutar-fetch" class="btn-principal btn-lg btn-bloque">
+              ⚡ Enviar Petición con fetch()
+            </button>
+          </div>
+
+          <!-- Columna Derecha: Respuesta en vivo -->
+          <div class="consola-respuesta">
+            <div class="consola-meta-respuesta">
+              <span>Estado: <strong id="consola-status" class="badge-status">-</strong></span>
+              <span>Tiempo: <strong id="consola-tiempo">0 ms</strong></span>
+            </div>
+            <pre id="consola-output">Haga clic en 'Enviar Petición' para ver la respuesta JSON formateada...</pre>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         MODALES
+         ===================================================================== -->
+    <!-- Modal: Crear / Editar Producto -->
+    <div id="modal-producto" class="modal-fondo" style="display: none;">
+      <div class="modal-caja">
+        <div class="modal-cabecera">
+          <h3 id="modal-producto-titulo">Registrar Producto / Servicio</h3>
+          <button type="button" class="btn-cerrar-modal" data-modal="modal-producto">&times;</button>
+        </div>
+        <form id="form-producto" novalidate>
+          <input type="hidden" id="prod-id">
+          <div class="form-grid">
+            <div class="campo">
+              <label for="prod-nombre">Nombre <span class="requerido">*</span></label>
+              <input type="text" id="prod-nombre" required placeholder="Ej: Carpeta 4 Aletas SENA">
+            </div>
+            <div class="campo">
+              <label for="prod-tipo">Tipo <span class="requerido">*</span></label>
+              <select id="prod-tipo" required>
+                <option value="producto">Producto Físico (Útil escolar/papel)</option>
+                <option value="servicio">Servicio (Fotocopia/Impresión/Anillado)</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="prod-categoria">Categoría</label>
+              <input type="text" id="prod-categoria" value="Papelería" placeholder="Ej: Carpetas SENA, Útiles...">
+            </div>
+            <div class="campo">
+              <label for="prod-precio">Precio de Venta (COP) <span class="requerido">*</span></label>
+              <input type="number" id="prod-precio" min="0" step="50" required placeholder="Ej: 3500">
+            </div>
+            <div class="campo" id="prod-grupo-stock">
+              <label for="prod-stock">Stock Inicial</label>
+              <input type="number" id="prod-stock" min="0" value="10">
+            </div>
+            <div class="campo">
+              <label for="prod-proveedor">Proveedor Principal</label>
+              <select id="prod-proveedor">
+                <option value="">Sin proveedor asignado</option>
+              </select>
+            </div>
+          </div>
+          <div class="acciones-form">
+            <button type="submit" class="btn-principal">Guardar Producto</button>
+            <button type="button" class="btn-cancelar btn-cerrar-modal" data-modal="modal-producto">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Registrar Abono a Fiado -->
+    <div id="modal-abono" class="modal-fondo" style="display: none;">
+      <div class="modal-caja">
+        <div class="modal-cabecera">
+          <h3>Registrar Abono a Fiado</h3>
+          <button type="button" class="btn-cerrar-modal" data-modal="modal-abono">&times;</button>
+        </div>
+        <form id="form-abono" novalidate>
+          <input type="hidden" id="abono-credito-id">
+          <div class="info-destacada">
+            <div>Estudiante: <strong id="abono-lbl-estudiante">-</strong></div>
+            <div>Saldo pendiente actual: <strong id="abono-lbl-saldo" class="txt-rojo">$0 COP</strong></div>
+          </div>
+          <div class="campo">
+            <label for="abono-monto">Valor a abonar (COP) <span class="requerido">*</span></label>
+            <input type="number" id="abono-monto" min="100" step="100" required placeholder="Ej: 5000">
+          </div>
+          <div class="campo">
+            <label for="abono-metodo">Método de Pago:</label>
+            <select id="abono-metodo">
+              <option value="efectivo">Efectivo</option>
+              <option value="nequi">Nequi</option>
+              <option value="daviplata">Daviplata</option>
+              <option value="transferencia">Transferencia</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="abono-notas">Nota / Comprobante:</label>
+            <input type="text" id="abono-notas" placeholder="Ej: Abono en efectivo en descanso de 10 AM">
+          </div>
+          <div class="acciones-form">
+            <button type="submit" class="btn-principal">Registrar Abono</button>
+            <button type="button" class="btn-cancelar btn-cerrar-modal" data-modal="modal-abono">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Crear / Editar Proveedor -->
+    <div id="modal-proveedor" class="modal-fondo" style="display: none;">
+      <div class="modal-caja">
+        <div class="modal-cabecera">
+          <h3 id="modal-proveedor-titulo">Registrar Proveedor Mayorista</h3>
+          <button type="button" class="btn-cerrar-modal" data-modal="modal-proveedor">&times;</button>
+        </div>
+        <form id="form-proveedor" novalidate>
+          <input type="hidden" id="prov-id">
+          <div class="form-grid">
+            <div class="campo">
+              <label for="prov-empresa">Nombre Empresa <span class="requerido">*</span></label>
+              <input type="text" id="prov-empresa" required placeholder="Ej: Papelera del Valle">
+            </div>
+            <div class="campo">
+              <label for="prov-contacto">Nombre Contacto / Vendedor</label>
+              <input type="text" id="prov-contacto" placeholder="Ej: Carlos Rendón">
+            </div>
+            <div class="campo">
+              <label for="prov-telefono">Teléfono / WhatsApp <span class="requerido">*</span></label>
+              <input type="text" id="prov-telefono" required placeholder="Ej: 3157779900">
+            </div>
+            <div class="campo">
+              <label for="prov-email">Correo Electrónico</label>
+              <input type="email" id="prov-email" placeholder="ventas@proveedor.com">
+            </div>
+            <div class="campo">
+              <label for="prov-direccion">Dirección</label>
+              <input type="text" id="prov-direccion" placeholder="Ej: Carrera 4 # 15-20">
+            </div>
+            <div class="campo">
+              <label for="prov-suministra">Productos que Suministra</label>
+              <input type="text" id="prov-suministra" placeholder="Ej: Resmas Reprograf, carpetas SENA">
+            </div>
+          </div>
+          <div class="acciones-form">
+            <button type="submit" class="btn-principal">Guardar Proveedor</button>
+            <button type="button" class="btn-cancelar btn-cerrar-modal" data-modal="modal-proveedor">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Login Manual -->
+    <div id="modal-login" class="modal-fondo" style="display: none;">
+      <div class="modal-caja modal-caja-sm">
+        <div class="modal-cabecera">
+          <h3>Iniciar Sesión en la API</h3>
+          <button type="button" class="btn-cerrar-modal" data-modal="modal-login">&times;</button>
+        </div>
+        <form id="form-login-manual" novalidate>
+          <div class="campo">
+            <label for="login-email">Correo Electrónico:</label>
+            <input type="email" id="login-email" required placeholder="ejemplo@papeleriasena.com">
+          </div>
+          <div class="campo">
+            <label for="login-pass">Contraseña:</label>
+            <input type="password" id="login-pass" required placeholder="••••••••">
+          </div>
+          <div class="acciones-form">
+            <button type="submit" class="btn-principal">Ingresar</button>
+            <button type="button" class="btn-cancelar btn-cerrar-modal" data-modal="modal-login">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="pie-pagina">
+    <p>Proyecto Formativo ADSO · Centro de Formación SENA</p>
+    <p>Desarrollado con arquitectura nativa PHP (PDO) + MySQL + JWT + Swagger</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

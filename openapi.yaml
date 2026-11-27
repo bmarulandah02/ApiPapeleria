@@ -1,0 +1,792 @@
+openapi: 3.0.3
+info:
+  title: API Papelería SENA (Modo Pruebas Libres)
+  description: |
+    API REST para la papelería del **SENA**, operada por **un trabajador y el jefe del negocio**.
+    
+    ### 🔓 Modo Pruebas Activo (Sin Autenticación Obligatoria en Swagger):
+    * **Pruebas Inmediatas:** Puedes presionar el botón **"Try it out"** y luego **"Execute"** en **cualquiera de los endpoints** sin necesidad de iniciar sesión ni ingresar tokens.
+    * Si no se envía token, el servidor asume automáticamente la sesión de pruebas del **Jefe** para que puedas probar todo libremente.
+    * Si deseas probar el flujo de autenticación JWT explícito, el endpoint `POST /auth/login.php` está disponible y emite tokens reales.
+    
+    ### Usuarios Registrados:
+    * **Jefe:** `jefe@papeleriasena.com` / `Jefe2026*`
+    * **Empleado:** `empleado@papeleriasena.com` / `Empleado2026*`
+  version: 1.0.0
+
+servers:
+  - url: api
+    description: Ruta relativa en el hosting o servidor local (recomendada)
+  - url: http://localhost/ApiPapeleria/api
+    description: Servidor de desarrollo local (Laragon)
+
+paths:
+  # ============================================================================
+  # AUTENTICACIÓN
+  # ============================================================================
+  /auth/login.php:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión y obtener token JWT (Opcional)
+      description: Valida el correo y la contraseña y devuelve un token JWT válido por 24 horas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: jefe@papeleriasena.com
+                password:
+                  type: string
+                  example: Jefe2026*
+      responses:
+        '200':
+          description: Inicio de sesión exitoso
+        '401':
+          description: Credenciales incorrectas
+
+  /auth/perfil.php:
+    get:
+      tags:
+        - Autenticación
+      summary: Obtener perfil del usuario en sesión
+      responses:
+        '200':
+          description: Datos del usuario en sesión
+
+  # ============================================================================
+  # USUARIOS (Personal de la Papelería)
+  # ============================================================================
+  /usuarios/listar.php:
+    get:
+      tags:
+        - Usuarios
+      summary: Listar todos los usuarios y trabajadores
+      responses:
+        '200':
+          description: Listado de usuarios
+
+  /usuarios/ver.php:
+    get:
+      tags:
+        - Usuarios
+      summary: Ver detalle de un usuario por ID
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 2
+      responses:
+        '200':
+          description: Usuario encontrado
+        '404':
+          description: Usuario no existe
+
+  /usuarios/crear.php:
+    post:
+      tags:
+        - Usuarios
+      summary: Crear nuevo usuario / trabajador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nombre
+                - email
+                - password
+                - rol
+              properties:
+                nombre:
+                  type: string
+                  example: Laura Marcela Morales
+                email:
+                  type: string
+                  example: nuevo.empleado@papeleriasena.com
+                password:
+                  type: string
+                  example: Empleado2026*
+                rol:
+                  type: string
+                  enum: [jefe, empleado]
+                  example: empleado
+      responses:
+        '200':
+          description: Usuario creado exitosamente
+
+  /usuarios/actualizar.php:
+    post:
+      tags:
+        - Usuarios
+      summary: Actualizar datos de un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - nombre
+                - email
+                - rol
+              properties:
+                id:
+                  type: integer
+                  example: 2
+                nombre:
+                  type: string
+                  example: Laura Morales
+                email:
+                  type: string
+                  example: empleado@papeleriasena.com
+                rol:
+                  type: string
+                  enum: [jefe, empleado]
+                  example: empleado
+                password:
+                  type: string
+                  example: EmpleadoNuevaClave2026*
+                activo:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Usuario actualizado con éxito
+
+  /usuarios/eliminar.php:
+    post:
+      tags:
+        - Usuarios
+      summary: Desactivar un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 2
+      responses:
+        '200':
+          description: Usuario desactivado
+
+  # ============================================================================
+  # PROVEEDORES
+  # ============================================================================
+  /proveedores/listar.php:
+    get:
+      tags:
+        - Proveedores
+      summary: Listar proveedores mayoristas
+      responses:
+        '200':
+          description: Listado de proveedores
+
+  /proveedores/ver.php:
+    get:
+      tags:
+        - Proveedores
+      summary: Ver detalle de un proveedor por ID
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Proveedor y lista de productos suministrados
+
+  /proveedores/crear.php:
+    post:
+      tags:
+        - Proveedores
+      summary: Registrar nuevo proveedor mayorista
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - empresa
+                - telefono
+              properties:
+                empresa:
+                  type: string
+                  example: Distribuidora Papelera del Valle
+                contacto:
+                  type: string
+                  example: Carlos Rendón
+                telefono:
+                  type: string
+                  example: 3157779900
+                email:
+                  type: string
+                  example: ventas@papeleradelvalle.com
+                direccion:
+                  type: string
+                  example: Carrera 4 # 15-20, Cartago
+                productos_suministra:
+                  type: string
+                  example: Resmas Reprograf, carpetas SENA y ganchos
+      responses:
+        '200':
+          description: Proveedor registrado con éxito
+
+  /proveedores/actualizar.php:
+    post:
+      tags:
+        - Proveedores
+      summary: Actualizar información de proveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - empresa
+                - telefono
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                empresa:
+                  type: string
+                  example: Distribuidora Papelera del Valle S.A.S.
+                contacto:
+                  type: string
+                  example: Carlos Rendón
+                telefono:
+                  type: string
+                  example: 3157779900
+                email:
+                  type: string
+                  example: pedidos@papeleradelvalle.com
+                direccion:
+                  type: string
+                  example: Carrera 4 # 15-20
+                productos_suministra:
+                  type: string
+                  example: Papelería institucional SENA
+                activo:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Proveedor actualizado
+
+  /proveedores/eliminar.php:
+    post:
+      tags:
+        - Proveedores
+      summary: Desactivar proveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Proveedor desactivado
+
+  # ============================================================================
+  # PRODUCTOS Y SERVICIOS
+  # ============================================================================
+  /productos/listar.php:
+    get:
+      tags:
+        - Productos y Servicios
+      summary: Listar productos físicos y servicios de mostrador
+      parameters:
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [producto, servicio]
+          description: Filtrar por tipo (producto o servicio)
+        - name: categoria
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filtrar por categoría (ej. Carpetas SENA, Útiles)
+        - name: buscar
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Buscar por nombre o categoría
+      responses:
+        '200':
+          description: Listado obtenido con éxito
+
+  /productos/ver.php:
+    get:
+      tags:
+        - Productos y Servicios
+      summary: Consultar un producto o servicio por ID
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Producto encontrado
+
+  /productos/crear.php:
+    post:
+      tags:
+        - Productos y Servicios
+      summary: Crear nuevo producto o servicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nombre
+                - precio
+                - tipo
+              properties:
+                nombre:
+                  type: string
+                  example: Carpeta Legajadora SENA 4 Aletas
+                categoria:
+                  type: string
+                  example: Carpetas SENA
+                tipo:
+                  type: string
+                  enum: [producto, servicio]
+                  example: producto
+                precio:
+                  type: number
+                  example: 3500
+                stock:
+                  type: integer
+                  example: 50
+                proveedor_id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Creado con éxito
+
+  /productos/actualizar.php:
+    post:
+      tags:
+        - Productos y Servicios
+      summary: Actualizar precio, stock o datos del producto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - nombre
+                - precio
+                - tipo
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                nombre:
+                  type: string
+                  example: Carpeta Legajadora SENA 4 Aletas
+                categoria:
+                  type: string
+                  example: Carpetas SENA
+                tipo:
+                  type: string
+                  enum: [producto, servicio]
+                  example: producto
+                precio:
+                  type: number
+                  example: 3600
+                stock:
+                  type: integer
+                  example: 45
+                proveedor_id:
+                  type: integer
+                  example: 1
+                activo:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Actualizado con éxito
+
+  /productos/eliminar.php:
+    post:
+      tags:
+        - Productos y Servicios
+      summary: Desactivar producto o servicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Desactivado con éxito
+
+  # ============================================================================
+  # VENTAS Y ANÁLISIS
+  # ============================================================================
+  /ventas/listar.php:
+    get:
+      tags:
+        - Ventas
+      summary: Listar ventas realizadas con filtros opcionales
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: '2026-11-23'
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [contado, credito]
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [completada, anulada]
+      responses:
+        '200':
+          description: Listado de ventas
+
+  /ventas/ver.php:
+    get:
+      tags:
+        - Ventas
+      summary: Ver detalle completo de una venta
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Detalle de venta con ítems y pagos
+
+  /ventas/crear.php:
+    post:
+      tags:
+        - Ventas
+      summary: Registrar venta en mostrador (Contado o Fiado a Estudiante)
+      description: |
+        Registra la venta con sus líneas, descuenta el stock de artículos físicos y:
+        * Si `tipo_venta = 'contado'`: genera el pago correspondiente en caja.
+        * Si `tipo_venta = 'credito'`: crea automáticamente la deuda en el módulo de fiados, recibiendo abono opcional.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - cliente_nombre
+                - tipo_venta
+                - items
+              properties:
+                cliente_nombre:
+                  type: string
+                  example: Andrés Felipe Morales
+                cliente_ficha:
+                  type: string
+                  example: 2698741
+                tipo_venta:
+                  type: string
+                  enum: [contado, credito]
+                  example: contado
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - producto_id
+                      - cantidad
+                    properties:
+                      producto_id:
+                        type: integer
+                        example: 1
+                      cantidad:
+                        type: integer
+                        example: 1
+                metodo_pago:
+                  type: string
+                  enum: [efectivo, nequi, daviplata, transferencia]
+                  example: efectivo
+                monto_pagado:
+                  type: number
+                  description: Pago total si es de contado, o valor del abono si es a crédito
+                  example: 3500
+                estudiante_telefono:
+                  type: string
+                  description: Obligatorio solo si tipo_venta es credito
+                  example: 3113456789
+                fecha_limite:
+                  type: string
+                  format: date
+                  example: '2026-11-28'
+                observaciones:
+                  type: string
+                  example: Compra de carpeta en descanso
+      responses:
+        '200':
+          description: Venta creada exitosamente
+
+  /ventas/anular.php:
+    post:
+      tags:
+        - Ventas
+      summary: Anular una venta y reponer inventario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Venta anulada
+
+  /ventas/analisis.php:
+    get:
+      tags:
+        - Ventas
+      summary: Módulo de análisis de ventas e indicadores de caja
+      description: Devuelve totales de ventas del día, ventas de contado vs fiadas, métodos de pago, saldo pendiente de fiados y productos más vendidos.
+      responses:
+        '200':
+          description: Métricas completas de ventas
+
+  # ============================================================================
+  # CRÉDITOS Y FIADOS (Para estudiantes)
+  # ============================================================================
+  /creditos/listar.php:
+    get:
+      tags:
+        - Créditos y Fiados
+      summary: Listar créditos y fiados a estudiantes
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, pagado]
+        - name: buscar
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Buscar por nombre, teléfono o ficha
+      responses:
+        '200':
+          description: Listado de créditos
+
+  /creditos/ver.php:
+    get:
+      tags:
+        - Créditos y Fiados
+      summary: Consultar detalle de un fiado con historial de abonos
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Detalle del crédito y abonos realizados
+
+  /creditos/abonar.php:
+    post:
+      tags:
+        - Créditos y Fiados
+      summary: Registrar abono a la deuda de un estudiante
+      description: Recibe el pago parcial o total, actualiza el saldo y si llega a 0 marca el crédito como pagado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - credito_id
+                - monto
+              properties:
+                credito_id:
+                  type: integer
+                  example: 1
+                monto:
+                  type: number
+                  example: 1000
+                metodo_pago:
+                  type: string
+                  enum: [efectivo, nequi, daviplata, transferencia]
+                  example: efectivo
+                notas:
+                  type: string
+                  example: Abono recibido en efectivo
+      responses:
+        '200':
+          description: Abono registrado y saldo actualizado
+
+  /creditos/actualizar.php:
+    post:
+      tags:
+        - Créditos y Fiados
+      summary: Modificar fecha límite o contacto de un fiado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                estudiante_telefono:
+                  type: string
+                  example: 3113456789
+                fecha_limite:
+                  type: string
+                  format: date
+                  example: '2026-11-28'
+                observaciones:
+                  type: string
+                  example: Solicitó prórroga de un día más
+      responses:
+        '200':
+          description: Actualizado con éxito
+
+  # ============================================================================
+  # PAGOS Y CAJA
+  # ============================================================================
+  /pagos/listar.php:
+    get:
+      tags:
+        - Pagos
+      summary: Listar pagos recibidos en caja
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: metodo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [efectivo, nequi, daviplata, transferencia]
+      responses:
+        '200':
+          description: Listado de pagos
+
+  /pagos/ver.php:
+    get:
+      tags:
+        - Pagos
+      summary: Consultar un pago por ID
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Pago encontrado
+
+  /pagos/crear.php:
+    post:
+      tags:
+        - Pagos
+      summary: Registrar ingreso manual de dinero a caja
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - monto
+                - metodo_pago
+              properties:
+                monto:
+                  type: number
+                  example: 50000
+                metodo_pago:
+                  type: string
+                  enum: [efectivo, nequi, daviplata, transferencia]
+                  example: efectivo
+                notas:
+                  type: string
+                  example: Base inicial de caja del día
+      responses:
+        '200':
+          description: Pago registrado con éxito
