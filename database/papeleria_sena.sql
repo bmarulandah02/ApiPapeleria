@@ -1,14 +1,10 @@
 -- ==============================================================================
 -- BASE DE DATOS SIMPLIFICADA: PAPELERÍA SENA
--- Diseñada para negocio pequeño atendido por 1 empleado y el jefe.
+-- Compatible con:
+--   - Servidor Local (Laragon / XAMPP): papeleria_sena
+--   - Hosting Remoto (MonsterASP.NET): db83093
 -- 7 Tablas: usuarios, proveedores, productos, ventas, detalle_ventas, creditos (fiados), pagos.
 -- ==============================================================================
-
-CREATE DATABASE IF NOT EXISTS `papeleria_sena` 
-  DEFAULT CHARACTER SET utf8mb4 
-  COLLATE utf8mb4_unicode_ci;
-
-USE `papeleria_sena`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
